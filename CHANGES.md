@@ -2,6 +2,10 @@
 
 Unreleased
 
+- Lazily reading a FIFO no longer opens and closes the pipe during
+  validation. That probe waited for a writer and then discarded the data,
+  so the real read blocked or saw an empty pipe. {issue}`2645`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 

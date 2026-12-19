@@ -3,6 +3,7 @@ from __future__ import annotations
 import collections.abc as cabc
 import os
 import re
+import stat
 import sys
 import typing as t
 from functools import update_wrapper
@@ -95,6 +96,22 @@ def _make_default_short_help(help: str, max_length: int = 45) -> str:
     return textwrap.shorten(text, max_length, placeholder="...", break_on_hyphens=False)
 
 
+def _is_fifo(filename: str | os.PathLike[str]) -> bool:
+    """Return whether *filename* is a FIFO.
+
+    A missing path, or any path that cannot be stat'ed, is not a FIFO.
+    The caller still probes those paths and reports the original error.
+
+    :meta private:
+    """
+    try:
+        st_mode = os.stat(filename).st_mode
+    except OSError:
+        return False
+
+    return stat.S_ISFIFO(st_mode)
+
+
 class _LazyFile:
     """A lazy file works like a regular file but it does not fully open
     the file but it does perform some basic checks early to see if the
@@ -129,10 +146,12 @@ class _LazyFile:
         if self.name == "-":
             self._f, self.should_close = open_stream(filename, mode, encoding, errors)
         else:
-            if "r" in mode:
+            if "r" in mode and not _is_fifo(filename):
                 # Open and close the file in case we're opening it for
                 # reading so that we can catch at least some errors in
-                # some cases early.
+                # some cases early. Skip a FIFO: opening it waits for a
+                # writer, and closing it discards whatever that writer
+                # sent, so the later read blocks or sees an empty pipe.
                 open(filename, mode).close()
             self._f = None
             self.should_close = True
