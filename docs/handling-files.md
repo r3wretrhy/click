@@ -100,6 +100,12 @@ File open behavior can be controlled by the boolean kwarg `lazy`. If a file is o
   know if a stream like stdout was opened (which was already open before) or a real file was opened (that needs
   closing).
 
+A FIFO is the exception. Lazily reading a FIFO does not open it during
+validation. Opening a FIFO for reading waits for a writer, and closing
+that probe drops whatever the writer sent, so the later read would block
+or see an empty pipe. Missing files and permission errors on regular
+files are still reported when the parameter is parsed.
+
 Since files opened for writing will typically empty the file, the lazy mode should only be disabled if the developer is
 absolutely sure that this is intended behavior.
 

@@ -899,8 +899,14 @@ class File(ParamType[t.IO[t.Any]]):
     first IO. The default is to be non-lazy for standard input and output
     streams as well as files opened for reading, `lazy` otherwise. When opening a
     file lazily for reading, it is still opened temporarily for validation, but
-    will not be held open until first IO. lazy is mainly useful when opening
+    will not be held open until first IO. A FIFO skips that temporary open.
+    Opening a FIFO for reading waits for a writer, and closing it discards
+    whatever the writer sent. lazy is mainly useful when opening
     for writing to avoid creating the file until it is needed.
+
+    .. versionchanged:: 9.0
+        Lazily reading a FIFO no longer opens and closes it during
+        validation.
 
     Files can also be opened atomically in which case all writes go into a
     separate file in the same folder and upon completion the file will
